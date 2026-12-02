@@ -27,9 +27,78 @@ if ($recipe === null && $error === '') {
     http_response_code(404);
 }
 
+// Image folders are named "Recipe_<Title>_with_...", so compare only the letters and digits of the title.
+function recipe_image_folder(string $title): ?string {
+    $key = strtolower(preg_replace('/[^A-Za-z0-9]/', '', $title));
+    foreach (glob(__DIR__ . '/images/Recipe_*', GLOB_ONLYDIR) ?: [] as $dir) {
+        $name = substr(basename($dir), strlen('Recipe_'));
+        $folderKey = strtolower(preg_replace('/[^A-Za-z0-9]/', '', explode('_with_', $name)[0]));
+        if ($folderKey === $key) {
+            return 'images/' . basename($dir) . '/';
+        }
+    }
+    return null;
+}
+
+// Read the extra photos for this recipe from the tab-separated manifest, skipping website graphics.
+function load_recipe_extras(string $title): array {
+    $groups = [];
+    $folder = recipe_image_folder($title);
+    $handle = $folder !== null && is_file(__DIR__ . '/recipe_extras.tsv') ? fopen(__DIR__ . '/recipe_extras.tsv', 'r') : false;
+    if ($handle === false) {
+        return $groups;
+    }
+    $header = fgetcsv($handle, 0, "\t");
+    if ($header !== false) {
+        $header[0] = preg_replace('/^\xEF\xBB\xBF/', '', $header[0]);
+        while (($row = fgetcsv($handle, 0, "\t")) !== false) {
+            if (count($row) !== count($header)) {
+                continue;
+            }
+            $item = array_combine($header, $row);
+            if ($item['type'] === 'other' || $item['recipe_title'] !== $title || $item['file_name'] === '') {
+                continue;
+            }
+            $item['path'] = $folder . rawurlencode($item['file_name']);
+            if (!is_file(__DIR__ . '/' . $item['path'])) {
+                continue;
+            }
+            $groups[$item['type']][] = $item;
+        }
+    }
+    fclose($handle);
+    return $groups;
+}
+
+// Map each step number to the photo in this recipe's image folder, using recipe_step_images.csv.
+function load_step_images(string $slug, string $title): array {
+    $images = [];
+    $folder = recipe_image_folder($title);
+    $handle = $folder !== null && is_file(__DIR__ . '/recipe_step_images.csv') ? fopen(__DIR__ . '/recipe_step_images.csv', 'r') : false;
+    if ($handle === false) {
+        return $images;
+    }
+    fgetcsv($handle);
+    while (($row = fgetcsv($handle)) !== false) {
+        if (count($row) !== 3 || $row[0] !== $slug) {
+            continue;
+        }
+        $path = $folder . rawurlencode($row[2]);
+        if (is_file(__DIR__ . '/' . $path)) {
+            $images[(int) $row[1]] = $path;
+        }
+    }
+    fclose($handle);
+    return $images;
+}
+
 $ingredients = [];
 $steps = [];
+$stepImages = [];
+$extras = [];
 if ($recipe !== null) {
+    $stepImages = load_step_images($slug, $recipe['title']);
+    $extras = load_recipe_extras($recipe['title']);
     $ingredients = array_filter(array_map('trim', explode("\n", (string) $recipe['ingredients'])));
     $steps = json_decode((string) ($recipe['steps'] ?? '[]'), true);
     if (!is_array($steps)) {
@@ -49,7 +118,7 @@ if ($recipe !== null) {
 <body>
     <main class="cookbook">
         <p class="user-bar">
-            <a href="recipes.php">&larr; Back to recipes</a>
+            <a href="index.php">&larr; Back to recipes</a>
         </p>
         <?php if ($error !== ''): ?>
             <p class="notice"><?php echo e($error); ?></p>
@@ -90,13 +159,36 @@ if ($recipe !== null) {
                             <?php foreach ($steps as $step): ?>
                                 <li class="step">
                                     <h3><?php echo e((string) ($step['title'] ?? '')); ?></h3>
-                                    <?php if (!empty($step['image'])): ?>
-                                        <img class="step-image" src="<?php echo e((string) $step['image']); ?>" alt="<?php echo e('Step ' . (int) ($step['step'] ?? 0) . ': ' . (string) ($step['title'] ?? '')); ?>" loading="lazy">
+                                    <?php $stepImage = $stepImages[(int) ($step['step'] ?? 0)] ?? null; ?>
+                                    <?php if ($stepImage !== null): ?>
+                                        <img class="step-image" src="<?php echo e($stepImage); ?>" alt="<?php echo e('Step ' . (int) ($step['step'] ?? 0) . ': ' . (string) ($step['title'] ?? '')); ?>" loading="lazy">
                                     <?php endif; ?>
                                     <p><?php echo e((string) ($step['instruction'] ?? '')); ?></p>
                                 </li>
                             <?php endforeach; ?>
                         </ol>
+                    </section>
+                <?php endif; ?>
+
+                <?php
+                $extraHeadings = ['ingredient' => 'Ingredients', 'tool' => 'Tools', 'howto' => 'How-to tips', 'wine' => 'Wine pairings'];
+                ?>
+                <?php if ($extras): ?>
+                    <section class="recipe-section" aria-labelledby="extras-heading">
+                        <h2 id="extras-heading">Extras</h2>
+                        <?php foreach ($extraHeadings as $type => $heading): ?>
+                            <?php if (!empty($extras[$type])): ?>
+                                <h3 class="extras-subheading"><?php echo e($heading); ?></h3>
+                                <ul class="extras-grid">
+                                    <?php foreach ($extras[$type] as $item): ?>
+                                        <li class="extra">
+                                            <img src="<?php echo e($item['path']); ?>" alt="<?php echo e($item['label']); ?>" loading="lazy">
+                                            <span><?php echo e($item['label']); ?></span>
+                                        </li>
+                                    <?php endforeach; ?>
+                                </ul>
+                            <?php endif; ?>
+                        <?php endforeach; ?>
                     </section>
                 <?php endif; ?>
             </article>

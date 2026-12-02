@@ -4,9 +4,9 @@ A small PHP and MySQL cookbook project for browsing recipe summaries.
 
 ## Pages
 
-- `recipes.php` displays recipes loaded from the `recipe_db` MySQL database. It shows each recipe's title, optional subtitle and category, servings, description, ingredient count, and step count.
+- `index.php` displays recipes loaded from the `recipe_db` MySQL database. It shows each recipe's title, optional subtitle and category, servings, description, ingredient count, and step count.
 - `admin.php` is the admin area. Any logged-in account can use it, and signed-out visitors are sent to `login.php`. Recipe upload is not built yet.
-- `index.php` lets you enter a recipe name and displays a playful sample recipe. This page is currently a demo and does not read from the database.
+- `recipeextra.php` displays an individual recipe.
 
 ## Requirements
 
@@ -16,6 +16,8 @@ A small PHP and MySQL cookbook project for browsing recipe summaries.
 ## Database notes
 
 `schema.sql` creates the `recipe_db` database, a `categories` table, and a `recipes` table, then inserts sample categories and recipes. **Running this script drops and recreates the `recipes` and `categories` tables**, so existing data in those tables will be deleted.
+
+For an existing database created before recipe instructions were added, select `recipe_db` in phpMyAdmin and run `upgrade_recipe_steps.sql` to add the missing `recipes.steps` column without deleting data. Then run `recipe_steps.sql` if you want to load the recipe instructions.
 
 ## AI use
 

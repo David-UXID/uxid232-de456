@@ -357,6 +357,34 @@ h1 {
     border-radius: 0.75rem;
 }
 
+.extras-subheading {
+    margin: 1.25rem 0 0.5rem;
+    color: var(--blue-dark);
+    font-size: 1.05rem;
+}
+
+.extras-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 0.75rem;
+    padding: 0;
+    list-style: none;
+}
+
+.extra img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: 0.5rem;
+}
+
+.extra span {
+    display: block;
+    margin-top: 0.25rem;
+    font-size: 0.9rem;
+}
+
 @media (max-width: 540px) {
     .cookbook {
         width: min(100% - 1.25rem, 1080px);
