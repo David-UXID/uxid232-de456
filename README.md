@@ -17,6 +17,8 @@ A small PHP and MySQL cookbook project for browsing recipe summaries.
 
 `schema.sql` creates the `recipe_db` database, a `categories` table, and a `recipes` table, then inserts sample categories and recipes. **Running this script drops and recreates the `recipes` and `categories` tables**, so existing data in those tables will be deleted.
 
+For an existing database created before recipe instructions were added, select `recipe_db` in phpMyAdmin and run `upgrade_recipe_steps.sql` to add the missing `recipes.steps` column without deleting data. Then run `recipe_steps.sql` if you want to load the recipe instructions.
+
 ## AI use
 
 ChatGPT was used for guidance on the user form. Gemini was used to help troubleshoot some code issues.
