@@ -4,9 +4,9 @@ A small PHP and MySQL cookbook project for browsing recipe summaries.
 
 ## Pages
 
-- `recipes.php` displays recipes loaded from the `recipe_db` MySQL database. It shows each recipe's title, optional subtitle and category, servings, description, ingredient count, and step count.
+- `index.php` displays recipes loaded from the `recipe_db` MySQL database. It shows each recipe's title, optional subtitle and category, servings, description, ingredient count, and step count.
 - `admin.php` is the admin area. Any logged-in account can use it, and signed-out visitors are sent to `login.php`. Recipe upload is not built yet.
-- `index.php` lets you enter a recipe name and displays a playful sample recipe. This page is currently a demo and does not read from the database.
+- `recipeextra.php` displays an individual recipe.
 
 ## Requirements
 

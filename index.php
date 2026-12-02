@@ -68,12 +68,12 @@ try {
             <p class="eyebrow">A little inspiration for your table</p>
             <h1>G's Cookbook</h1>
             <p class="intro">Find something delicious to make. Search recipes by name, ingredient, or category.</p>
-            <form class="search" method="get" action="recipes.php" role="search">
+            <form class="search" method="get" action="index.php" role="search">
                 <label class="sr-only" for="recipe-search">Search recipes</label>
                 <input id="recipe-search" type="search" name="searchbox" value="<?php echo e($search); ?>" placeholder="Try “pasta” or “vegetarian”">
                 <button type="submit">Find a recipe</button>
                 <?php if ($search !== ''): ?>
-                    <a class="clear-search" href="recipes.php">Clear</a>
+                    <a class="clear-search" href="index.php">Clear</a>
                 <?php endif; ?>
             </form>
         </header>

@@ -7,7 +7,7 @@ require_once 'config.php';
 
 // If user is already logged in, redirect to recipes page
 if (isset($_SESSION['user_id'])) {
-    header('Location: recipes.php');
+    header('Location: index.php');
     exit;
 }
 
@@ -83,7 +83,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['username'] = $row['username'];
                 $conn->close();
                 // Redirect to recipes page after successful login
-                header('Location: recipes.php');
+                header('Location: index.php');
                 exit;
             }
             $error = 'Incorrect username or password.';
@@ -136,7 +136,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <?php else: ?>
                     New here? <a href="login.php?mode=register">Create an account</a>
                 <?php endif; ?>
-                &middot; <a href="recipes.php">Back to recipes</a>
+                &middot; <a href="index.php">Back to recipes</a>
             </p>
         </section>
     </main>

@@ -148,7 +148,7 @@ try {
 <body>
     <main class="cookbook">
         <p class="user-bar">
-            Signed in as <strong><?php echo e((string) $_SESSION['username']); ?></strong> &middot; <a href="recipes.php">Home</a> &middot; <a href="logout.php">Log out</a>
+            Signed in as <strong><?php echo e((string) $_SESSION['username']); ?></strong> &middot; <a href="index.php">Home</a> &middot; <a href="logout.php">Log out</a>
         </p>
         <header class="hero">
             <p class="eyebrow">Admin area</p>
@@ -189,7 +189,7 @@ try {
                 <textarea id="steps" name="steps" rows="8"><?php echo e($values['steps']); ?></textarea>
                 <button type="submit">Add recipe</button>
             </form>
-            <p class="auth-switch"><a href="recipes.php">Back to recipes</a></p>
+            <p class="auth-switch"><a href="index.php">Back to recipes</a></p>
         </section>
     </main>
 </body>
