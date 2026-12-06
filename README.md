@@ -22,3 +22,5 @@ For an existing database created before recipe instructions were added, select `
 ## AI use
 
 ChatGPT was used for guidance on the user form. Gemini was used to help troubleshoot some code issues.
+Asked chatgpt to help sort all the step images and associate them to each recipe step.
+Asked chatgpt to help figure out a new way to query (to help avoid the issue with connecting to westphal)
