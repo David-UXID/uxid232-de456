@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>G's Cookbook Case Study</title>
+  <style>
+    :root { --navy:#0a3d66; --blue:#0b6aa8; --green:#00996b; --ink:#1b2b3a; --muted:#5b6b7a; --bg:#f4f8fb; }
+    body { font-family: "Segoe UI", Arial, sans-serif; color: var(--ink); background: var(--bg); line-height: 1.65; margin: 0; }
+    main { max-width: 52rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+    h1 { font-size: 2.4rem; line-height: 1.15; margin: 1.5rem 0 .25rem; color: var(--navy); }
+    h2 { margin-top: 3rem; color: var(--navy); border-bottom: 3px solid var(--green); padding-bottom: .25rem; }
+    h3 { color: var(--blue); margin-top: 1.75rem; }
+    .byline { color: var(--muted); margin-top: 0; }
+    figure { margin: 1.5rem 0; }
+    img { max-width: 100%; height: auto; border-radius: 12px; display: block; }
+    figcaption { font-size: .9rem; color: var(--muted); margin-top: .5rem; }
+    pre { background: #0f1720; color: #dbe7f3; padding: 1rem; border-radius: 10px; overflow-x: auto; font-size: .85rem; line-height: 1.5; }
+    .file-name { font-size: .85rem; color: var(--muted); margin-bottom: .25rem; }
+    ul, ol { padding-left: 1.25rem; }
+  </style>
+</head>
+<body>
+<main>
+
+  <header>
+    <figure>
+      <img src="../images/case-study/cookbook-home.png"
+           alt="G's Cookbook landing page with a blue-to-green hero banner, recipe search field, and search button.">
+    </figure>
+    <h1>G's Cookbook: a searchable recipe site with an admin side</h1>
+    <p class="byline">PHP and MySQL web application, solo project, one term</p>
+  </header>
+
+  <section id="overview">
+    <h2>Overview</h2>
+    <p>Recipe collections tend to live in screenshots, bookmarks, and notes apps, which makes the one you want hard to find when you are standing in a kitchen. G's Cookbook brings the collection into one PHP and MySQL site, with a home-page search and a form for signed-in contributors to add recipes.</p>
+    <p>The strongest result is a complete path from recipe discovery to recipe entry: visitors can search without an account, open a recipe's detail page, and contributors can add validated recipes through the admin area.</p>
+  </section>
+
+  <section id="context">
+    <h2>Context and challenge</h2>
+
+    <h3>Background</h3>
+    <p>G's Cookbook is for home cooks who want to find a dish without paging through a long list or signing in. I built it on my own over one term, using PHP for the server logic and MySQL for storage.</p>
+
+    <h3>The problem</h3>
+    <p>A visitor needs to go from "what should I cook" to a specific recipe without browsing every page. They often start from an ingredient they already have, not a dish name. An admin has the opposite need: adding a recipe should be quick, and a bad entry, such as a missing title or an oversized photo, should be caught before it reaches the public pages.</p>
+
+    <h3>Goals</h3>
+    <ol>
+      <li>A visitor can search from the home page by recipe name, ingredient, or category.</li>
+      <li>A visitor can see servings, ingredient count, and step count on each recipe card without opening it.</li>
+      <li>Only signed-in users can add recipes, and every submission is validated on the server.</li>
+      <li>Passwords are never stored in readable form.</li>
+      <li>The layout stays usable on a phone.</li>
+    </ol>
+  </section>
+
+  <section id="process">
+    <h2>Process and insight</h2>
+    <p>I started with the data, because every page depends on it. Once the tables were settled, the pages and forms were mostly a matter of reading and writing those tables safely.</p>
+
+    <h3>Artifact 1: the database schema</h3>
+    <p>The schema has three tables: categories, users, and recipes. Categories are their own table so that the add-recipe form and the filter always draw from the same list. The recipes table links to it with a foreign key:</p>
+    <figure>
+      <img src="../images/case-study/database-schema.png"
+           alt="SQL schema in an editor defining the cookbook's categories, users, and recipes tables.">
+      <figcaption>The database schema separates recipes, categories, and user accounts.</figcaption>
+    </figure>
+    <p class="file-name">From schema.sql</p>
+<pre><code>CONSTRAINT fk_recipes_category FOREIGN KEY (category_id) REFERENCES categories(id)
+    ON UPDATE CASCADE ON DELETE SET NULL</code></pre>
+    <p>I chose <code>ON DELETE SET NULL</code> so that removing a category never deletes the recipes inside it. The recipe stays on the site and can be reassigned. Two other choices in the same table came from how the pages display data. Each recipe has a unique <code>slug</code>, so its address is readable instead of a bare number. It also stores <code>ingredient_count</code> and <code>step_count</code> directly, so a recipe card can show "11 ingredients, 6 steps" without parsing the full ingredient list for every card on the page. Steps are stored as JSON, since they are an ordered list that is always read as a whole.</p>
+
+    <h3>Artifact 2: the server-side decision, account storage</h3>
+    <p>The users table stores a password hash and nothing else secret. I also left the table out of the re-run script's <code>DROP</code> statements, so rebuilding the recipe data on the server does not wipe out accounts.</p>
+    <p class="file-name">From schema.sql</p>
+<pre><code>-- Not dropped on re-run so existing accounts are kept. Only a password hash is stored.
+CREATE TABLE IF NOT EXISTS users (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(50) NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL,</code></pre>
+    <p>The <code>UNIQUE</code> constraint on <code>username</code> means the database itself rejects duplicate accounts, even if the PHP check is bypassed. The 255-character column leaves room for the long output of PHP's <code>password_hash()</code>. In <code>login.php</code>, registration uses <code>password_hash()</code> and login checks it with <code>password_verify()</code>. After a successful login, the app regenerates the session ID and stores the user's ID and username in <code>$_SESSION</code>; <code>admin.php</code> checks the session before allowing recipe entry.</p>
+
+    <h3>Validation and edge cases</h3>
+    <p>The recipe form validates input on the server as well as in the browser. It checks required fields, verifies that the category exists, limits servings and text lengths, requires at least one ingredient, and rejects duplicate recipe slugs. Image uploads are limited to 5 MB; <code>admin.php</code> checks the image content with <code>getimagesize()</code>, allows JPEG, PNG, GIF, and WebP, and saves the file under a generated recipe slug.</p>
+  </section>
+
+  <section id="solution">
+    <h2>Solution</h2>
+    <h3>Browsing and search</h3>
+    <figure>
+      <img src="../images/case-study/search-implementation.png"
+           alt="PHP code in the editor showing the prepared SQL query and conditional recipe search.">
+      <figcaption>The search query is built with a prepared statement, so search text is passed as a parameter rather than inserted into SQL.</figcaption>
+    </figure>
+    <p>The home page leads with a search box and suggests "pasta" or "vegetarian." The current query matches recipe titles, subtitles, descriptions, and category names; ingredient text is not included in the search yet. After a search, cards show the category, summary, servings, ingredient count, and step count. The full ingredient list stays inside a collapsible <code>details</code> element so the results remain scannable.</p>
+
+    <h3>Signing in</h3>
+    <figure>
+      <img src="../images/case-study/login-form.png"
+           alt="Log in form with username and password fields, a full-width Log in button, and links to create an account or go back to recipes.">
+      <figcaption>The login form has two fields, one button, and a way back to recipes.</figcaption>
+    </figure>
+    <p>The form stays short on purpose. Each field has a visible label, the button spans the full width of the card, and a "Back to recipes" link means a visitor who lands here by mistake is not stuck.</p>
+
+    <h3>The admin flow</h3>
+    <figure>
+      <img src="../images/case-study/add-recipe-form.png"
+           alt="Top portion of the add-recipe form with fields for name, subtitle, category, servings, and description.">
+      <figcaption>The form labels clarify which fields are required and state the description limit.</figcaption>
+    </figure>
+    <p>The add-recipe form puts the rules in the labels: a 1000-character description limit, and JPEG, PNG, GIF, or WebP images up to 5 MB. The description limit matches the <code>VARCHAR(1000)</code> column, so the form never promises more than the database can hold. Ingredients and optional steps are entered one per line. On submission, <code>admin.php</code> checks the uploaded file's actual image content, maps an allowed MIME type to a fixed extension, and names the saved file from the recipe slug.</p>
+
+    <h3>Mobile layout</h3>
+    <p>The stylesheet adapts the layout at phone widths: below 540 pixels, the hero and page gutters tighten and the search input takes a full row above its button. The recipe grid uses responsive columns, so it narrows to a single card per row when there is not enough room for two. A phone-width screenshot was not included with the supplied images.</p>
+  </section>
+
+  <section id="results">
+    <h2>Results</h2>
+    <p>Goal by goal:</p>
+    <ol>
+      <li><strong>Search from the home page:</strong> Partly met. It matches title, subtitle, description, and category, but not the ingredient list.</li>
+      <li><strong>Card details at a glance:</strong> Met. Servings, ingredient count, and step count appear on every card.</li>
+      <li><strong>Signed-in users only, validated on the server:</strong> Met. The admin page requires a logged-in session and validates recipe fields, categories, duplicates, and uploaded image type and size.</li>
+      <li><strong>No readable passwords:</strong> Met. Only a hash is stored in the users table.</li>
+      <li><strong>Usable on a phone:</strong> Partly met. Responsive CSS is in place, but a phone-width screenshot or device test was not supplied.</li>
+    </ol>
+
+    <h3>Lessons learned</h3>
+    <p>Designing the schema before the pages saved time, because display decisions such as the stored counts and readable slugs were made once instead of patched in later. Next, I would add ingredient-aware search and recipe editing, then exercise the main flows with a small repeatable set of tests. I would also verify the responsive layout on a phone and capture that view as part of the project documentation.</p>
+  </section>
+
+</main>
+</body>
+</html>
