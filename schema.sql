@@ -1,7 +1,4 @@
-﻿CREATE DATABASE IF NOT EXISTS recipe_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE recipe_db;
-
-DROP TABLE IF EXISTS recipes;
+﻿DROP TABLE IF EXISTS recipes;
 DROP TABLE IF EXISTS categories;
 
 CREATE TABLE categories (

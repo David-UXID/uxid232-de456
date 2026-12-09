@@ -91,7 +91,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // Close database connection
         $conn->close();
     } catch (mysqli_sql_exception $e) {
-        // Handle any database errors gracefully without exposing technical details
+        error_log('Authentication database error: ' . $e->getMessage());
         $error = 'Something went wrong. Please try again.';
     }
 }

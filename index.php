@@ -8,14 +8,9 @@ $recipes = [];
 $error = '';
 $search = trim((string) ($_GET['searchbox'] ?? ''));
 
-// Load the recipes in alphabetical order and prepare the connection for common characters.
-// Recipes stay hidden until the user submits a search.
+// Load all recipes by default, narrowing the list only when a search is submitted.
 $searched = $search !== '';
 try {
-    if (!$searched) {
-        throw new RuntimeException('skip');
-    }
-    
     $conn = new mysqli(DB_HOST, DB_USER, DB_PASS, DB_NAME);
     $conn->set_charset('utf8mb4');
     // Use a prepared statement so the search text is never inserted into the SQL directly.
@@ -37,10 +32,8 @@ try {
     $stmt->close();
     $conn->close();
 } catch (mysqli_sql_exception $e) {
-    // Show a simple message on the page instead of exposing database details.
+    error_log('Recipe search database error: ' . $e->getMessage());
     $error = 'Could not load recipes.';
-} catch (RuntimeException $e) {
-    // No search yet; nothing to load.
 }
 
 // Start with an empty recipe list and no error message in case the page cannot load data.
@@ -80,10 +73,8 @@ try {
         <section class="results" aria-label="Recipe results">
             <?php if ($error): ?>
                 <p class="notice"><?php echo e($error); ?></p>
-            <?php elseif (!$searched): ?>
-                <p class="empty-state">Your next favorite recipe is just a search away.</p>
             <?php elseif (!$recipes): ?>
-                <p class="empty-state">No recipes found<?php echo $search !== '' ? ' for "' . e($search) . '"' : ''; ?>. Try another search.</p>
+                <p class="empty-state"><?php echo $searched ? 'No recipes found for "' . e($search) . '". Try another search.' : 'No recipes available yet.'; ?></p>
             <?php else: ?>
                 <h2 class="results-heading">Recipes to try</h2>
                 <div class="recipe-grid">
