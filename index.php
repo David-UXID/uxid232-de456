@@ -37,7 +37,7 @@ try {
     $stmt->close();
     $conn->close();
 } catch (mysqli_sql_exception $e) {
-    // Show a simple message on the page instead of exposing database details.
+    error_log('Recipe search database error: ' . $e->getMessage());
     $error = 'Could not load recipes.';
 } catch (RuntimeException $e) {
     // No search yet; nothing to load.
