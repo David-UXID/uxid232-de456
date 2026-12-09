@@ -8,8 +8,9 @@ if (!isset($_SESSION['user_id'])) {
     exit;
 }
 
-// Load centralized helpers (e() escapes output)
-require_once 'config.php';
+// Load environment-specific database settings and shared HTML helpers.
+require_once __DIR__ . '/helpers.php';
+$config = loadDatabaseConfig();
 
 // Token that ties recipe form submissions to this logged-in session
 if (empty($_SESSION['csrf_token'])) {
@@ -26,7 +27,8 @@ $success = '';
 $categories = [];
 
 try {
-    $conn = new mysqli(DB_HOST, DB_USER, DB_PASS, DB_NAME);
+    mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+    $conn = new mysqli($config['db_host'], $config['db_user'], $config['db_pass'], $config['db_name']);
     $conn->set_charset('utf8mb4');
     $categories = $conn->query('SELECT id, name FROM categories ORDER BY name')->fetch_all(MYSQLI_ASSOC);
     $categoryIds = array_column($categories, 'id', 'name');

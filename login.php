@@ -2,8 +2,9 @@
 // Initialize session to track user login state across pages
 session_start();
 
-// Load centralized database configuration
-require_once 'config.php';
+// Load environment-specific database settings and shared HTML helpers.
+require_once __DIR__ . '/helpers.php';
+$config = loadDatabaseConfig();
 
 // If user is already logged in, redirect to recipes page
 if (isset($_SESSION['user_id'])) {
@@ -26,7 +27,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     try {
         // Establish database connection
-        $conn = new mysqli(DB_HOST, DB_USER, DB_PASS, DB_NAME);
+        mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+        $conn = new mysqli($config['db_host'], $config['db_user'], $config['db_pass'], $config['db_name']);
         $conn->set_charset('utf8mb4');
 
         // REGISTRATION MODE: Create new user account

@@ -1,7 +1,8 @@
 <?php
 session_start();
-// Load centralized database configuration
-require_once 'config.php';
+// Load environment-specific database settings and shared HTML helpers.
+require_once __DIR__ . '/helpers.php';
+$config = loadDatabaseConfig();
 
 $slug = trim((string) ($_GET['slug'] ?? ''));
 $recipe = null;
@@ -9,7 +10,8 @@ $error = '';
 
 if ($slug !== '') {
     try {
-        $conn = new mysqli(DB_HOST, DB_USER, DB_PASS, DB_NAME);
+        mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+        $conn = new mysqli($config['db_host'], $config['db_user'], $config['db_pass'], $config['db_name']);
         $conn->set_charset('utf8mb4');
         $stmt = $conn->prepare('SELECT recipes.title, recipes.subtitle, COALESCE(categories.name, \'\') AS category, recipes.servings, recipes.description, recipes.image, recipes.ingredients, recipes.steps FROM recipes LEFT JOIN categories ON categories.id = recipes.category_id WHERE recipes.slug = ? LIMIT 1');
         $stmt->bind_param('s', $slug);

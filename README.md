@@ -15,9 +15,29 @@ A PHP and MySQL cookbook project for browsing, creating, and managing recipes.
 
 ## Database setup
 
-Locally, the app defaults to the MAMP settings `localhost`, user `root`, password `root`, and database `recipe_db`. On a hosting server, configure all four PHP environment variables `DB_HOST`, `DB_USER`, `DB_PASS`, and `DB_NAME` with the database host, username, password, and exact database name supplied by the host. If any are set, all four must be set. Do not use the local MAMP credentials on the hosted server.
+Create a local `config.php` from `config.example.php` and set credentials under both `local` and `server`. The root `config.php` is listed in `.gitignore` and must not be committed. The app selects `local` when the web server's `SERVER_ADDR` is a loopback address (`127.0.0.1` or `::1`); otherwise it selects `server`. If PHP cannot determine a valid server address or the matching credentials are missing, it throws an exception rather than guessing.
 
-If the host does not let you set PHP environment variables, replace the local defaults in `config.php` with the values from its control panel. Keep those credentials private and out of version control.
+```php
+<?php
+declare(strict_types=1);
+
+return [
+    'local' => [
+        'db_host' => 'localhost',
+        'db_name' => 'your-local-database',
+        'db_user' => 'your-local-user',
+        'db_pass' => 'your-local-password',
+    ],
+    'server' => [
+        'db_host' => 'your-server-database-host',
+        'db_name' => 'your-server-database',
+        'db_user' => 'your-server-user',
+        'db_pass' => 'your-server-password',
+    ],
+];
+```
+
+The default local values use the project's original MAMP setup (`localhost`, `root`, `root`, `recipe_db`). Use the database values supplied by the hosting provider for the server configuration. Keep credentials private and out of version control.
 
 Create a database in the hosting control panel and grant its database user access to it. Select that database in phpMyAdmin (or your database client) before importing `schema.sql`; the script uses the selected database, so it also works with host-prefixed database names. The schema creates the application tables and sample recipes.
 

@@ -1,7 +1,8 @@
 ﻿<?php
 session_start();
-// Load centralized database configuration
-require_once 'config.php';
+// Load environment-specific database settings and shared HTML helpers.
+require_once __DIR__ . '/helpers.php';
+$config = loadDatabaseConfig();
 
 // Start with an empty recipe list and no error message in case the page cannot load data.
 $recipes = [];
@@ -11,7 +12,8 @@ $search = trim((string) ($_GET['searchbox'] ?? ''));
 // Load all recipes by default, narrowing the list only when a search is submitted.
 $searched = $search !== '';
 try {
-    $conn = new mysqli(DB_HOST, DB_USER, DB_PASS, DB_NAME);
+    mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+    $conn = new mysqli($config['db_host'], $config['db_user'], $config['db_pass'], $config['db_name']);
     $conn->set_charset('utf8mb4');
     // Use a prepared statement so the search text is never inserted into the SQL directly.
     $sql = 'SELECT recipes.id, recipes.slug, recipes.title, recipes.subtitle, COALESCE(categories.name, \'\') AS category, recipes.servings, recipes.description, recipes.image, recipes.ingredients, recipes.ingredient_count, recipes.step_count FROM recipes LEFT JOIN categories ON categories.id = recipes.category_id';
@@ -33,7 +35,7 @@ try {
     $conn->close();
 } catch (mysqli_sql_exception $e) {
     error_log('Recipe search database error: ' . $e->getMessage());
-    $error = 'Could not load recipes.';
+    $error = 'Recipe search database error: ' . $e->getMessage();
 }
 
 // Start with an empty recipe list and no error message in case the page cannot load data.
